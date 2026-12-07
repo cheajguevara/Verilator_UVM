@@ -1,0 +1,94 @@
+================================================================================
+Verilator + UVM Adder Example (WSL / Linux) - Setup, Build & Waveform Guide
+================================================================================
+
+1. SYSTEM PREREQUISITES (Ubuntu 24.04 / WSL2)
+--------------------------------------------------------------------------------
+Install build tools and Surfer GUI dependencies:
+
+  sudo apt update
+  sudo apt install -y \
+    build-essential git curl make g++ \
+    libssl-dev pkg-config \
+    libgl1-mesa-dev libxcb-render0-dev libxcb-shape0-dev \
+    libxcb-xfixes0-dev libxkbcommon-dev libasound2-dev
+
+
+2. INSTALL MODERN VERILATOR (>= 5.052 for full UVM support)
+--------------------------------------------------------------------------------
+Note: Ubuntu 24.04's apt package (Verilator 5.020) is too old for full UVM.
+Download a prebuilt modern Verilator via YosysHQ OSS CAD Suite:
+
+  mkdir -p ~/tools && cd ~/tools
+  # Check latest release URL at:
+  # https://github.com/YosysHQ/oss-cad-suite-build/releases
+  curl -L -o oss-cad-suite.tgz \
+    https://github.com/YosysHQ/oss-cad-suite-build/releases/latest/download/oss-cad-suite-linux-x64-$(date +%Y%m%d).tgz
+  tar -xzf oss-cad-suite.tgz
+  rm oss-cad-suite.tgz
+
+Verify:
+  ~/tools/oss-cad-suite/bin/verilator --version
+
+(The Makefile automatically uses ~/tools/oss-cad-suite/bin/verilator if present,
+otherwise falls back to `verilator` in your PATH. You can also override it:
+  make VERILATOR=/path/to/verilator)
+
+
+3. INSTALL VERILATOR-COMPATIBLE UVM LIBRARY
+--------------------------------------------------------------------------------
+Clone CHIPS Alliance's uvm-verilator:
+
+  mkdir -p ~/tools && cd ~/tools
+  git clone --depth 1 https://github.com/chipsalliance/uvm-verilator.git
+
+(The Makefile expects UVM_HOME=~/tools/uvm-verilator/src by default.
+Override if installed elsewhere:
+  make UVM_HOME=/path/to/uvm-verilator/src)
+
+
+4. INSTALL SURFER WAVEFORM VIEWER
+--------------------------------------------------------------------------------
+Install Rust & Cargo (if not already installed):
+
+  curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
+  source "$HOME/.cargo/env"
+
+Install Surfer using system gcc/ld (important if you also have Nix installed,
+so Surfer links against Ubuntu's glibc and can open WSLg Wayland/X11 libs):
+
+  PATH="$HOME/.cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
+    cargo install --force --git https://gitlab.com/surfer-project/surfer.git surfer --locked
+
+
+5. COMPILE & RUN VERILATOR UVM SIMULATION
+--------------------------------------------------------------------------------
+From the project directory (/mnt/f/ARM_EXP/Verilator_UVM in WSL):
+
+  make            # Compiles and runs simulation, generates adder.vcd
+  make compile    # Compile only (outputs ./obj_dir/Vtb_top)
+  make run        # Run ./obj_dir/Vtb_top +UVM_TESTNAME=adder_test
+  make clean      # Remove obj_dir/ and adder.vcd before git check-in
+
+
+6. VIEW WAVEFORM IN SURFER
+--------------------------------------------------------------------------------
+Open the generated VCD waveform in WSLg:
+
+  surfer adder.vcd
+  # or:
+  make wave
+
+If Wayland gives a display error under WSLg, force X11:
+  env -u WAYLAND_DISPLAY surfer adder.vcd
+
+Web alternative (no local install needed):
+  Open https://app.surfer-project.org/ and drag-and-drop adder.vcd.
+
+
+7. CLEAN & CHECK IN TO GIT
+--------------------------------------------------------------------------------
+Before committing, clean generated build/waveform files:
+
+  make clean
+  git status

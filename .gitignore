@@ -1,0 +1,16 @@
+# Verilator build output
+obj_dir/
+
+# Generated waveforms & simulation logs
+*.vcd
+*.fst
+*.ghw
+*.log
+transcript
+
+# Editor / OS artifacts
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
